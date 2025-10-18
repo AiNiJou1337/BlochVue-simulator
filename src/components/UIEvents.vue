@@ -41,17 +41,39 @@
         <el-button type="warning" @click="toggleSave">
             {{ saveLabel }}
         </el-button>
+
+        <!-- Export 下拉按钮 -->
+        <el-dropdown trigger="click" @command="handleExport">
+            <el-button type="success">
+                导出数据<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+                <el-dropdown-menu>
+                    <el-dropdown-item command="csv">导出FID曲线 (CSV)</el-dropdown-item>
+                    <el-dropdown-item command="json">导出场景状态 (JSON)</el-dropdown-item>
+                    <el-dropdown-item command="screenshot">导出截图 (PNG)</el-dropdown-item>
+                    <el-dropdown-item command="share" divided>复制分享链接</el-dropdown-item>
+                </el-dropdown-menu>
+            </template>
+        </el-dropdown>
     </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
-import { ElMessageBox } from 'element-plus';
+import { ref, inject } from "vue";
+import { ElMessageBox, ElMessage } from 'element-plus';
+import { ArrowDown } from '@element-plus/icons-vue';
 import ConfigSplitButton from "@/components/ConfigSplitButton.vue"; // 可复用子组件
 import { useUIEvents } from "@/composables/useUIEvents";
-import { useAppStateStore } from "@/stores/state";
+import { useAppStateStore, useStateStore } from "@/stores/state";
+import { exportFIDtoCSV, exportSceneJSON, exportScreenshot, generateShareLink } from "@/utils/exportData";
 
 const appState = useAppStateStore()
+const state = useStateStore()
+
+// 通过provide/inject获取上下文（需要从App.vue提供）
+const fidContextRef = inject('fidContext', ref(null))
+const sceneContextRef = inject('sceneContext', ref(null))
 
 // 暂停按钮状态
 const pauseLabel = ref("||");
@@ -136,6 +158,63 @@ function handleAction(cmd) {
     buttonAction(cmd);
     emit("action", cmd);
 }
+
+// 导出功能处理
+function handleExport(command) {
+    let success = false
+    const fidContext = fidContextRef.value
+    const sceneContext = sceneContextRef.value
+    
+    switch (command) {
+        case 'csv':
+            if (!fidContext || !fidContext.curves) {
+                ElMessage.warning('FID数据未就绪')
+                return
+            }
+            success = exportFIDtoCSV(fidContext.curves, state)
+            if (success) {
+                ElMessage.success('FID曲线数据已导出')
+            } else {
+                ElMessage.error('导出失败，请查看控制台')
+            }
+            break
+            
+        case 'json':
+            success = exportSceneJSON(state)
+            if (success) {
+                ElMessage.success('场景状态已导出')
+            } else {
+                ElMessage.error('导出失败，请查看控制台')
+            }
+            break
+            
+        case 'screenshot':
+            if (!sceneContext || !sceneContext.renderer) {
+                ElMessage.warning('场景未就绪')
+                return
+            }
+            const canvas = sceneContext.renderer.domElement
+            success = exportScreenshot(canvas)
+            if (success) {
+                ElMessage.success('截图已保存')
+            } else {
+                ElMessage.error('截图失败，请查看控制台')
+            }
+            break
+            
+        case 'share':
+            const shareUrl = generateShareLink(state)
+            if (shareUrl) {
+                ElMessage.success({
+                    message: '分享链接已复制到剪贴板',
+                    duration: 3000
+                })
+            } else {
+                ElMessage.error('生成分享链接失败')
+            }
+            break
+    }
+}
 </script>
 
 <style scoped>
@@ -145,7 +224,7 @@ function handleAction(cmd) {
     flex-wrap: wrap;
     align-items: center;
     position: absolute;
-    bottom: 3%;
+    bottom: 60px;  /* 移到右下角按钮上方，避免重叠 */
     z-index: 20;
     transform-origin: bottom left;
     padding-left: 8px;
@@ -153,5 +232,84 @@ function handleAction(cmd) {
 
 .el-button+.el-button {
     margin-left: 0px;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+    .event-menu {
+        bottom: 60px;  /* 向上移动，避免与底部按钮重叠 */
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 8px;
+        background: rgba(0, 0, 0, 0.9);
+        backdrop-filter: blur(8px);
+        border-radius: 10px;
+        max-width: calc(100vw - 20px);
+        justify-content: center;
+        gap: 4px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+        flex-wrap: wrap;
+    }
+
+    :deep(.el-button) {
+        font-size: 10px;
+        padding: 5px 8px;
+        min-width: auto;
+        height: 28px;
+        border-radius: 6px;
+    }
+
+    :deep(.el-button--small) {
+        font-size: 9px;
+        padding: 4px 6px;
+        height: 26px;
+    }
+    
+    :deep(.el-dropdown) {
+        font-size: 10px;
+    }
+    
+    :deep(.el-dropdown .el-button) {
+        padding: 5px 8px;
+    }
+    
+    /* 确保下拉菜单按钮不会太宽 */
+    :deep(.el-button-group .el-button) {
+        padding: 5px 6px;
+    }
+}
+
+/* 平板适配 */
+@media (min-width: 768px) and (max-width: 1024px) {
+    .event-menu {
+        gap: 6px;
+    }
+
+    :deep(.el-button) {
+        font-size: 13px;
+    }
+}
+
+/* 横屏手机适配 */
+@media (max-height: 500px) and (orientation: landscape) {
+    .event-menu {
+        bottom: 8px;
+        padding: 5px;
+        gap: 3px;
+        max-width: calc(100vw - 30px);
+        border-radius: 8px;
+    }
+    
+    :deep(.el-button) {
+        font-size: 9px;
+        padding: 4px 6px;
+        height: 24px;
+    }
+    
+    :deep(.el-button--small) {
+        font-size: 8px;
+        padding: 3px 5px;
+        height: 22px;
+    }
 }
 </style>

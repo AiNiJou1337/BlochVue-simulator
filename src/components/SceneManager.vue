@@ -45,7 +45,8 @@ const initRenderer = () => {
     renderer = new THREE.WebGLRenderer({
         canvas: canvasRef.value,
         antialias: true,
-        alpha: false
+        alpha: false,
+        preserveDrawingBuffer: true  // 修复截图黑屏问题
     })
 
     renderer.setSize(window.innerWidth, window.innerHeight)

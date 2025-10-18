@@ -265,4 +265,43 @@ onMounted(() => {
     font-family: Arial, Helvetica, Geneva, sans-serif;
     color: gray;
 }
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+    #fidbox {
+        height: 120px;
+        width: 120px;
+        top: 60px;  /* 给顶部按钮留空间 */
+        right: 10px;
+        opacity: 0.95;
+    }
+
+    #MxyLabel,
+    #MxLabel,
+    #MzLabel {
+        font-size: 10px;
+        right: 4px;
+        line-height: 1.2;
+    }
+    
+    #MxyLabel {
+        top: 4px;
+    }
+    
+    #MxLabel {
+        top: 16px;
+    }
+    
+    #MzLabel {
+        top: 28px;
+    }
+}
+
+/* 平板适配 */
+@media (min-width: 768px) and (max-width: 1024px) {
+    #fidbox {
+        height: 200px;
+        width: 200px;
+    }
+}
 </style>

@@ -402,4 +402,90 @@ onUnmounted(() => {
     transform-origin: top left;
     transform: scale(1.4, 1.4);
 }
+
+/* 确保Close Controls按钮始终可见，且不遮挡内容 */
+:deep(.dg.main) {
+    max-height: calc(100vh - 150px);  /* 限制GUI面板最大高度，给底部留空间 */
+    overflow-y: auto !important;  /* 内容过多时滚动 */
+}
+
+:deep(.dg.main .close-button) {
+    background-color: #1a1a1a;
+    color: #ffffff;
+    font-weight: bold;
+    text-align: center;
+    padding: 5px 0;
+    cursor: pointer;
+    border-bottom: 1px solid #2c2c2c;
+    position: sticky !important;  /* 粘性定位 */
+    top: 0 !important;
+    z-index: 100 !important;  /* 确保在最上层 */
+}
+
+:deep(.dg.main .close-button:hover) {
+    background-color: #2a2a2a;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+    .gui-container {
+        transform: scale(0.7, 0.7);  /* 移动端缩小到70%，更紧凑 */
+        max-width: 75vw;
+        overflow-x: hidden;
+        opacity: 0.92;  /* 稍微透明，不遮挡场景 */
+        max-height: calc(100vh - 250px);  /* 限制最大高度，给底部控制面板留空间 */
+        overflow-y: auto;  /* 如果内容过多，允许滚动 */
+    }
+    
+    /* 优化dat.GUI在移动端的显示 */
+    :deep(.dg.main) {
+        font-size: 10px;
+        width: 260px !important;  /* 限制宽度 */
+        max-height: calc(100vh - 280px) !important;  /* 给顶部和底部留足够空间 */
+        overflow-y: auto !important;
+    }
+    
+    :deep(.dg .cr.number input[type=text]) {
+        font-size: 10px;
+    }
+    
+    :deep(.dg li) {
+        height: auto;
+        min-height: 22px;
+        padding: 2px 0;
+    }
+    
+    :deep(.dg .title) {
+        font-size: 11px;
+        font-weight: 600;
+    }
+    
+    :deep(.dg .c) {
+        width: 40% !important;
+    }
+    
+    /* Close Controls按钮在移动端更醒目 */
+    :deep(.dg.main .close-button) {
+        font-size: 11px;
+        padding: 6px 0;
+        background-color: #2a2a2a;
+        border-bottom: 2px solid #409eff;
+        font-weight: bold;
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 100 !important;
+    }
+}
+
+/* 横屏手机 */
+@media (max-height: 500px) and (orientation: landscape) {
+    .gui-container {
+        transform: scale(0.6, 0.6);  /* 横屏更小 */
+        max-width: 70vw;
+    }
+    
+    :deep(.dg.main) {
+        width: 240px !important;
+    }
+}
 </style>
